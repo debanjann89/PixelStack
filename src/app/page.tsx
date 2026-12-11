@@ -29,7 +29,6 @@ import Marquee from '@/components/Marquee';
 import MagneticButton from '@/components/MagneticButton';
 import TestimonialsSlider from '@/components/TestimonialsSlider';
 import PricingPlans from '@/components/PricingPlans';
-import InstagramReelsShowcase from '@/components/InstagramReelsShowcase';
 import { getProjects } from '@/app/actions';
 
 // ─── Helpers ────────────────────────────────────────────
@@ -409,11 +408,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* ═══════════════════════════════════════════════════
-          SECTION 7 — INSTAGRAM REELS SHOWCASE (Viral Growth)
-          ═══════════════════════════════════════════════════ */}
-      <InstagramReelsShowcase />
 
       {/* Divider */}
       <div className="section-divider" />
