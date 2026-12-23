@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Best Digital Marketing Agency & Services in Siliguri | D&B Digitals',
+  title: 'Digital Marketing Agency & Services in Siliguri',
   description:
     'Looking for the best digital marketing company in Siliguri? D&B Digitals provides SEO, Facebook marketing, website design, and lead generation for North Bengal businesses.',
   keywords:

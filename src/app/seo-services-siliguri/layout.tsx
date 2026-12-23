@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'SEO Services in Siliguri | Rank #1 on Google — D&B Digitals',
+  title: 'SEO Services in Siliguri | Rank #1 on Google',
   description:
     'Looking for the best SEO expert in Siliguri & North Bengal? D&B Digitals helps businesses rank on Google\'s first page. Local SEO, technical SEO, and content strategy. WhatsApp us today.',
   keywords:
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     canonical: 'https://dnbdigitals.in/seo-services-siliguri',
   },
   openGraph: {
-    title: 'SEO Services in Siliguri | Rank #1 on Google — D&B Digitals',
+    title: 'SEO Services in Siliguri | Rank #1 on Google',
     description:
       'Looking for the best SEO expert in Siliguri & North Bengal? D&B Digitals helps businesses rank on Google\'s first page. Local SEO, technical SEO, and content strategy.',
     url: 'https://dnbdigitals.in/seo-services-siliguri',

@@ -6,6 +6,7 @@ import ConsultationModal from "@/components/ConsultationModal";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import Preloader from "@/components/Preloader";
 import SmoothScroll from "@/components/SmoothScroll";
+import ChristmasSnow from "@/components/ChristmasSnow";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://dnbdigitals.in";
 
@@ -252,6 +253,9 @@ export default function RootLayout({
                   } else {
                     document.documentElement.classList.remove('light');
                   }
+                  if (localStorage.getItem('dab-digitals-snow') === 'off') {
+                    document.documentElement.classList.add('snow-off');
+                  }
                 } catch (e) {}
               })();
             `
@@ -291,6 +295,7 @@ export default function RootLayout({
           <Footer />
           <ConsultationModal />
           <FloatingWhatsApp />
+          <ChristmasSnow />
         </SmoothScroll>
       </body>
     </html>

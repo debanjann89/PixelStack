@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Free Website Audit | Get Your Speed & SEO Report — D&B Digitals',
+  title: 'Free Website Audit | Speed & SEO Report',
   description: 'Get a free, no-obligation website audit from D&B Digitals. We analyze your site speed, SEO health, mobile responsiveness, and conversion potential. Results delivered via WhatsApp within 24 hours.',
   keywords: 'free website audit, website speed test, SEO audit free, website analysis, site performance check',
   alternates: {

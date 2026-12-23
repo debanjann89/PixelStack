@@ -31,7 +31,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     category: 'Healthcare & Dental',
     industry: 'Dental Clinic Website Development',
     industryUrl: '/industries/dental-clinic-website-design',
-    metaTitle: 'Apex Dental Care Case Study | Dental Clinic Web Design | D&B Digitals',
+    metaTitle: 'Apex Dental Care Case Study | Dental Clinic Web Design',
     metaDescription:
       'How D&B Digitals redesigned Apex Dental Care with Next.js 15: 250+ online bookings in month one, 45% reduction in front-desk calls, and sub-400ms load speed.',
     overview:
@@ -96,7 +96,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     client: 'The Riviera Bistro',
     category: 'Restaurants & Hospitality',
     industry: 'Restaurant Website Development',
-    metaTitle: 'The Riviera Bistro Case Study | Restaurant Web Design | D&B Digitals',
+    metaTitle: 'The Riviera Bistro Case Study | Restaurant Web Design',
     metaDescription:
       'See how D&B Digitals boosted online table bookings by 135% and reduced page load times from 4.8s to 0.4s for The Riviera Bistro.',
     overview:
@@ -160,7 +160,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     client: 'DevTech Solutions',
     category: 'Technology & SaaS',
     industry: 'SaaS Web Development',
-    metaTitle: 'DevTech Solutions Case Study | Modern SaaS Web Design | D&B Digitals',
+    metaTitle: 'DevTech Solutions Case Study | Modern SaaS Web Design',
     metaDescription:
       'See how D&B Digitals transformed DevTech Solutions: +110% demo requests and sub-500ms global load speeds for enterprise SaaS buyers.',
     overview:

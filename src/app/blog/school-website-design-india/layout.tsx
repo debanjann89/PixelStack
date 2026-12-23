@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'School Website Design India: What Parents Expect in 2026 | D&B Digitals',
+  title: 'School Website Design India: What Parents Expect in 2026',
   description: 'How private schools in India can maximize admissions with a modern, fast website. Complete guide on CBSE/ICSE compliance, admission funnels, and website cost in India.',
   keywords: 'school website design india, private school website development, school website cost india, cbse school website mandatory disclosure, best school web developer',
   alternates: {

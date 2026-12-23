@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Social Media & Facebook Marketing Agency in Siliguri | D&B Digitals',
+  title: 'Social Media & Facebook Marketing Agency in Siliguri',
   description:
     'Top social media and Facebook marketing agency in Siliguri. Instagram reels, Meta advertising, content creation, and lead generation for local businesses. WhatsApp now.',
   keywords:
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     canonical: 'https://dnbdigitals.in/social-media-management-siliguri',
   },
   openGraph: {
-    title: 'Social Media & Facebook Marketing Agency in Siliguri | D&B Digitals',
+    title: 'Social Media & Facebook Marketing Agency in Siliguri',
     description:
       'Professional social media and Facebook advertising services for Siliguri & North Bengal businesses. Turn followers into paying clients.',
     url: 'https://dnbdigitals.in/social-media-management-siliguri',

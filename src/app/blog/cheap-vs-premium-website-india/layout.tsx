@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: '₹15,000 vs ₹1,50,000 Website: Kya Farak Hai? | D&B Digitals',
+  title: '₹15,000 vs ₹1,50,000 Website: Kya Farak Hai?',
   description: 'Confused between a cheap ₹5,000 website and a ₹1,50,000 custom web build in India? Here is the honest truth about speed, SEO, hidden costs, and business ROI.',
   keywords: 'cheap vs premium website india, website design cost india, custom website vs wordpress india, website development pricing india, best web design agency india',
   alternates: {

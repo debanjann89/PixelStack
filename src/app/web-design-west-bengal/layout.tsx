@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Top Web Design & Development Company in West Bengal | D&B Digitals',
+  title: 'Web Design & Development Company in West Bengal',
   description: 'West Bengal’s leading custom web development agency. We build fast, high-converting websites for businesses across Kolkata, Siliguri, Durgapur, Asansol & North Bengal.',
   keywords: 'web design company west bengal, website design west bengal, best web developer west bengal, web development agency kolkata siliguri, professional web design wb',
   alternates: {
     canonical: 'https://dnbdigitals.in/web-design-west-bengal',
   },
   openGraph: {
-    title: 'Top Web Design & Development Company in West Bengal | D&B Digitals',
+    title: 'Web Design & Development Company in West Bengal',
     description: 'Grow your business across West Bengal with high-speed Next.js websites built for direct WhatsApp customer inquiries and Google Page 1 rankings.',
     url: 'https://dnbdigitals.in/web-design-west-bengal',
     siteName: 'D&B Digitals',

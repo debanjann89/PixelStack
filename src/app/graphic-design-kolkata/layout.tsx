@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Graphic Design Services in Kolkata | Brand Identity & Creatives — D&B Digitals',
+  title: 'Graphic Design Services in Kolkata | Brand Identity',
   description:
     'Professional graphic design services in Kolkata. Logo design, brand identity, social media creatives, brochures & marketing materials. D&B Digitals — creative design for Kolkata businesses.',
   keywords:

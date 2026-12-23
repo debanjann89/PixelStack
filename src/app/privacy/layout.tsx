@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dnbdigitals.in';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | DPDP Act (India) Compliance | D&B Digitals',
+  title: 'Privacy Policy | DPDP Act (India) Compliance',
   description:
     'Read D&B Digitals privacy policy. Fully compliant with India’s Digital Personal Data Protection (DPDP) Act 2023. Learn how your data is protected and your privacy rights.',
   keywords: [

@@ -16,6 +16,17 @@ const nextConfig = {
         has: [
           {
             type: 'host',
+            value: 'www.dnbdigitals.in',
+          },
+        ],
+        destination: 'https://dnbdigitals.in/:path*',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
             value: 'd-a-b-digitals.vercel.app',
           },
         ],

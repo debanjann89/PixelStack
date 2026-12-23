@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Top Web Design & Development Company in India | D&B Digitals',
+  title: 'Web Design & Development Company in India',
   description: 'Looking for a premier web design company in India? D&B Digitals engineers high-speed, custom Next.js websites for businesses, doctors, hotels, and schools across India. Transparent ₹ pricing.',
   keywords: 'web design company india, website design india, best web developer india, custom nextjs web development india, affordable website development india, web agency india',
   alternates: {
     canonical: 'https://dnbdigitals.in/web-design-india',
   },
   openGraph: {
-    title: 'Top Web Design & Development Company in India | D&B Digitals',
+    title: 'Web Design & Development Company in India',
     description: 'Grow your business with India’s leading custom web development agency. Zero slow templates. Sub-1s page speeds, nationwide Google SEO rankings, and direct WhatsApp customer conversion.',
     url: 'https://dnbdigitals.in/web-design-india',
     siteName: 'D&B Digitals',

@@ -36,6 +36,18 @@ export default function FloatingWhatsApp() {
         {/* Subtle pulsing ping ring */}
         <span className="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-25 pointer-events-none" />
 
+        {/* Delicate holiday snow cap resting on the top rim */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 60 22"
+          className="christmas-snow-cap pointer-events-none select-none absolute -top-[4px] left-1/2 -translate-x-1/2 w-10 h-4 z-20"
+        >
+          <path
+            d="M4,15 Q12,3 24,8 Q34,1 46,8 Q54,11 56,16 Q48,18 40,14 Q30,19 20,14 Q11,18 4,15 Z"
+            fill="rgba(255, 255, 255, 0.95)"
+          />
+        </svg>
+
         {/* WhatsApp Official SVG Icon */}
         <svg
           viewBox="0 0 24 24"

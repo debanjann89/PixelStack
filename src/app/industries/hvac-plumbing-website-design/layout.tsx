@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Website Design for Plumbing & HVAC Companies | D&B Digitals',
+  title: 'Website Design for Plumbing & HVAC Companies',
   description: 'Custom website design for plumbing, HVAC, and home service businesses. Get more emergency calls, online bookings, and local leads with a fast, mobile-optimized website built by D&B Digitals.',
   keywords: 'plumbing website design, HVAC website development, home service website, custom website for plumbers',
   alternates: {

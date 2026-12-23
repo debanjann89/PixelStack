@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!study) {
     return {
-      title: 'Case Study Not Found | D&B Digitals',
+      title: 'Case Study Not Found',
     };
   }
 

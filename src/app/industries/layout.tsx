@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dnbdigitals.in';
 
 export const metadata: Metadata = {
-  title: 'Industry-Specific Web Development & UI/UX Solutions | D&B Digitals',
+  title: 'Industry-Specific Web Development & UI/UX Solutions',
   description:
     'Custom web development, conversion-focused UI/UX design, and technical SEO engineered specifically for Dental Clinics, Home Services, Hotels & Resorts, and Real Estate.',
   alternates: {

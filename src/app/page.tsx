@@ -71,10 +71,10 @@ function Counter({ value, suffix = '', duration = 1.5 }: { value: string; suffix
 function ScrollReveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ y: 20 }}
+      whileInView={{ y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.6, delay }}
+      transition={{ duration: 0.5, delay }}
     >
       {children}
     </motion.div>
@@ -183,9 +183,9 @@ export default function HomePage() {
       <section className="relative z-10 min-h-[90vh] flex flex-col items-center justify-center px-6 md:px-12 text-center pt-32 pb-20">
         {/* Tagline chip */}
         <motion.span
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 1.6 }}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.4 }}
           className="px-4 py-1.5 rounded-full bg-zinc-900/80 border border-zinc-800 text-zinc-400 text-xs font-medium uppercase tracking-[0.15em] mb-8 flex items-center gap-2"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
@@ -196,15 +196,16 @@ export default function HomePage() {
         <SplitText
           text="Web Design & Digital Growth Agency"
           className="heading-hero text-white max-w-6xl mb-6"
-          delay={1.8}
+          delay={0.05}
+          stagger={0.018}
           highlightWords={['Digital']}
         />
 
         {/* Subtitle */}
         <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 2.4 }}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
           className="text-zinc-400 text-lg md:text-xl max-w-2xl leading-relaxed mb-12"
         >
           High-performance custom Next.js websites, data-driven Google SEO, and social media growth engineered for ambitious businesses across India.
@@ -212,9 +213,9 @@ export default function HomePage() {
 
         {/* CTA buttons */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 2.8 }}
+          initial={{ y: 14 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.5, delay: 0.15 }}
           className="flex flex-col sm:flex-row items-center gap-4"
         >
           <MagneticButton

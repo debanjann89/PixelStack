@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Top Digital Marketing Agency in India | Growth & Performance — D&B Digitals',
+  title: 'Digital Marketing Agency in India | Growth & Performance',
   description:
     'Looking for the best digital marketing agency in India? D&B Digitals delivers full-funnel digital growth: custom web development, Google SEO, Meta ads, social media management, and creative design.',
   keywords:

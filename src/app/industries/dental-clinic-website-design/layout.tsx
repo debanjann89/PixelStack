@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Dental Clinic Website Development & Design | D&B Digitals',
+  title: 'Dental Clinic Website Development & Design',
   description: 'Custom dental clinic website development and healthcare web design. High-converting patient booking portals, HIPAA-conscious architecture, and local SEO by D&B Digitals.',
   keywords: 'dental clinic website development, dental website design, dentist web development, healthcare website development, clinic website with online booking, dental practice web developer',
   alternates: {

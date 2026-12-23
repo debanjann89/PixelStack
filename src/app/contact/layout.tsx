@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dnbdigitals.in';
 
 export const metadata: Metadata = {
-  title: 'Contact Us | Book a Free Consultation with D&B Digitals',
+  title: 'Contact Us | Book a Free Consultation',
   description:
     'Contact D&B Digitals for custom web development and SEO. Book a consultation or request a project proposal. Call +91 8918186998 or reach out online.',
   keywords: [

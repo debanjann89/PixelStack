@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Best Web Design Company in Siliguri | Custom Websites — D&B Digitals',
+  title: 'Web Design Company in Siliguri | Custom Websites',
   description: 'Looking for the best web design company in Siliguri & North Bengal? D&B Digitals builds lightning-fast, high-converting websites for hotels, clinics, schools, and businesses. Get direct WhatsApp leads.',
   keywords: 'web design siliguri, website design company in siliguri, best web developer siliguri, web development north bengal, website design darjeeling jalpaiguri, affordable website design siliguri',
   alternates: {

@@ -78,12 +78,38 @@ export default function Navbar() {
     <>
       <header className="fixed top-0 left-0 right-0 z-50 flex justify-center px-4 pt-4">
         <nav
-          className={`w-full max-w-6xl transition-all duration-500 rounded-full px-6 py-3 flex items-center justify-between ${
+          className={`relative w-full max-w-6xl transition-all duration-500 rounded-full px-6 py-3 flex items-center justify-between ${
             scrolled
               ? 'glass-panel shadow-2xl shadow-black/20'
               : 'bg-white/[0.03] backdrop-blur-md border border-white/[0.06]'
           }`}
         >
+          {/* Delicate settled snow cap resting along the top rim of the navbar */}
+          <div
+            aria-hidden="true"
+            className="christmas-snow-cap pointer-events-none select-none absolute -top-[5px] left-8 right-8 h-[11px] overflow-visible"
+          >
+            <svg
+              viewBox="0 0 1000 22"
+              preserveAspectRatio="none"
+              className="w-full h-full block"
+            >
+              {/* Subtle frosted shadow mound */}
+              <path
+                d="M0,13 Q20,3 48,10 Q78,1 116,9 Q158,2 198,11 Q236,14 275,9 Q302,13 330,12 Q358,15 390,11 Q428,2 472,10 Q518,1 564,9 Q614,2 660,11 Q700,14 745,9 Q788,2 832,10 Q878,1 924,9 Q962,2 1000,12 L1000,14 Q968,18 935,14 Q895,19 852,14 Q810,18 768,14 Q725,16 680,14 Q635,19 590,14 Q545,17 500,14 Q455,19 412,14 Q368,16 320,14 Q275,18 232,14 Q188,18 142,14 Q96,19 52,14 Q24,18 0,14 Z"
+                fill="rgba(219, 238, 255, 0.72)"
+              />
+              {/* Bright soft snow crest */}
+              <path
+                d="M0,12 Q24,1 54,8 Q88,0 124,8 Q166,1 206,9 Q248,11 286,7 Q325,11 366,10 Q412,1 460,8 Q510,0 560,7 Q612,1 664,9 Q710,11 756,7 Q798,0 844,8 Q892,0 936,8 Q970,2 1000,11 Q964,14 924,11 Q880,16 838,11 Q792,15 748,11 Q702,13 656,11 Q610,16 562,11 Q514,14 468,11 Q420,16 374,11 Q326,13 280,11 Q234,15 188,11 Q142,15 98,11 Q50,16 14,11 Z"
+                fill="rgba(255, 255, 255, 0.94)"
+              />
+            </svg>
+            {/* Occasional soft hanging snow tufts on the rim */}
+            <span className="hidden sm:block absolute left-[18%] -bottom-[3px] w-2.5 h-2 rounded-full bg-white/90" />
+            <span className="hidden md:block absolute left-[52%] -bottom-[4px] w-3 h-2.5 rounded-full bg-white/85" />
+            <span className="hidden sm:block absolute right-[16%] -bottom-[3px] w-2 h-2 rounded-full bg-white/90" />
+          </div>
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <Logo size={32} className="transition-transform group-hover:scale-105" />

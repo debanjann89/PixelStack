@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Web Design & Development Company in Kolkata | D&B Digitals',
+  title: 'Web Design & Development Company in Kolkata',
   description: 'Looking for a premier web design company in Kolkata? D&B Digitals builds custom Next.js websites for businesses, startups, clinics, and brands across Kolkata & West Bengal.',
   keywords: 'web design kolkata, website development company in kolkata, best web designer kolkata, web design agency salt lake sector v, new town web developer kolkata, ecommerce website design kolkata',
   alternates: {

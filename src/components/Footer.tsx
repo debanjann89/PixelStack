@@ -217,6 +217,7 @@ export default function Footer() {
             </a>
             <Link
               href="/admin"
+              rel="nofollow"
               className="text-zinc-700 hover:text-zinc-500 text-xs transition-colors"
             >
               Admin

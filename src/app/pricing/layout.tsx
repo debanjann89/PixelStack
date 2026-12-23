@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Web Design Pricing & Packages | Custom Website Quotes — D&B Digitals',
+  title: 'Web Design Pricing & Packages | Custom Website Quotes',
   description: 'Custom web design pricing and tailored investment packages. Flexible tiers from local business starter sites to custom enterprise platforms. Request an instant quote.',
   keywords: 'web design pricing, website cost India, web development packages, website design plans, custom website quote agency',
   alternates: {

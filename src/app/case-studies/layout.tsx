@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://dnbdigitals.in';
 
 export const metadata: Metadata = {
-  title: 'Client Case Studies & Real Results | D&B Digitals',
+  title: 'Client Case Studies & Real Results',
   description:
     'Explore detailed case studies on how D&B Digitals built high-converting websites for Dental Clinics, Luxury Resorts, Law Firms, Restaurants, and Tech SaaS.',
   alternates: {

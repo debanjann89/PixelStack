@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Top Social Media Management Agency in India | Instagram & Meta Ads — D&B Digitals',
+  title: 'Social Media Management Agency in India | Instagram & Meta Ads',
   description:
     'Looking for the best social media management agency in India? D&B Digitals crafts viral Instagram Reels, manages Facebook & LinkedIn communities, and executes high-ROI Meta ad campaigns.',
   keywords:

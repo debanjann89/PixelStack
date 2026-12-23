@@ -43,9 +43,9 @@ export default function SplitText({
     const chars = container.querySelectorAll<HTMLSpanElement>('.split-char');
 
     gsap.set(chars, {
-      y: 80,
-      opacity: 0,
-      rotateX: -40,
+      y: scrollTrigger ? 60 : 24,
+      opacity: scrollTrigger ? 0 : 1,
+      rotateX: scrollTrigger ? -30 : -15,
     });
 
     const animConfig = {
@@ -84,12 +84,13 @@ export default function SplitText({
 
   return (
     <div ref={containerRef} className={className} style={{ perspective: '1000px' }}>
-      <Tag className="leading-[0.95] tracking-tight">
+      <Tag className="leading-[0.95] tracking-tight" aria-label={text}>
         {words.map((word, wi) => {
           const isHighlighted = highlightSet.has(word.toLowerCase());
           return (
             <span
               key={`word-${wi}`}
+              aria-hidden="true"
               className="inline-block mr-[0.25em] whitespace-nowrap"
             >
               {word.split('').map((char, ci) => (
