@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -9,23 +9,34 @@ import {
   Edit2,
   Trash2,
   Image as ImageIcon,
-  Video as VideoIcon,
   Globe,
   Loader2,
-  Clock,
-  ArrowRight,
-  TrendingUp,
-  Award,
-  ChevronDown
+  ChevronDown,
+  ChevronRight,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Upload,
+  ExternalLink,
+  Sparkles
 } from 'lucide-react';
 import {
   getPortfolioItems,
   addPortfolioItem,
   updatePortfolioItem,
-  deletePortfolioItem
+  deletePortfolioItem,
+  fetchWebsiteMetadata
 } from '@/app/actions';
 import DeleteConfirmModal from '@/components/DeleteConfirmModal';
-import { supabase } from '@/lib/supabase';
+
+const CATEGORIES = [
+  'Businesses',
+  'Restaurants',
+  'Law Firms',
+  'Dental Clinics',
+  'Hotels',
+  'Other'
+];
 
 const GRADIENTS = [
   { name: 'Amber Glow', value: 'from-amber-600/10 to-orange-700/20' },
@@ -42,16 +53,26 @@ export default function AdminPortfolioPage() {
   const [search, setSearch] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Form Modal States
+  // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
-  
-  // Fields
+  const [isSaving, setIsSaving] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
+
+  // Auto-fill from URL states
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false);
+  const [fetchStatus, setFetchStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [imageSourceBadge, setImageSourceBadge] = useState<'fetched' | 'uploaded' | null>(null);
+
+  // Form Fields
+  const [projectUrl, setProjectUrl] = useState('');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Businesses');
+  const [customCategory, setCustomCategory] = useState('');
   const [overview, setOverview] = useState('');
   const [description, setDescription] = useState('');
-  const [techText, setTechText] = useState('');
+  const [techTags, setTechTags] = useState<string[]>([]);
+  const [techInput, setTechInput] = useState('');
   const [goalsText, setGoalsText] = useState('');
   const [resultsText, setResultsText] = useState('');
   const [duration, setDuration] = useState('');
@@ -59,57 +80,15 @@ export default function AdminPortfolioPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [images, setImages] = useState<string[]>([]);
-  const [projectUrl, setProjectUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
-  
-  // Delete modal state
+  const replaceInputRef = useRef<HTMLInputElement>(null);
+
+  // Delete modal
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, id: '', title: '', isLoading: false });
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setIsUploading(true);
-    const uploadedUrls: string[] = [];
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-      const filePath = `showcase/${fileName}`;
-
-      try {
-        const { error } = await supabase.storage
-          .from('portfolio')
-          .upload(filePath, file, {
-            cacheControl: '3600',
-            upsert: false
-          });
-
-        if (error) throw error;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('portfolio')
-          .getPublicUrl(filePath);
-
-        uploadedUrls.push(publicUrl);
-      } catch (err: any) {
-        console.error('Error uploading file:', err);
-        triggerToast(`Upload failed for ${file.name}: ${err.message || err}`, 'error');
-      }
-    }
-
-    if (uploadedUrls.length > 0) {
-      setImages((prev) => [...prev, ...uploadedUrls]);
-      triggerToast(`Successfully uploaded ${uploadedUrls.length} file(s).`);
-    }
-    setIsUploading(false);
-    e.target.value = '';
-  };
 
   const triggerToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3500);
   };
 
   const loadData = async () => {
@@ -121,15 +100,23 @@ export default function AdminPortfolioPage() {
 
   useEffect(() => {
     loadData();
+    // Auto-open Add modal if redirected from Overview "Add Project" CTA
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('add') === 'true') {
+      handleOpenAdd();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleOpenAdd = () => {
+  const resetForm = () => {
     setEditingItem(null);
+    setProjectUrl('');
     setTitle('');
     setCategory('Businesses');
+    setCustomCategory('');
     setOverview('');
     setDescription('');
-    setTechText('');
+    setTechTags([]);
+    setTechInput('');
     setGoalsText('');
     setResultsText('');
     setDuration('');
@@ -137,71 +124,207 @@ export default function AdminPortfolioPage() {
     setImageUrl('');
     setVideoUrl('');
     setImages([]);
-    setProjectUrl('');
+    setFetchStatus(null);
+    setImageSourceBadge(null);
+    setShowOptional(false);
+  };
+
+  const handleOpenAdd = () => {
+    resetForm();
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (item: any) => {
     setEditingItem(item);
-    setTitle(item.title);
-    setCategory(item.category);
+    setProjectUrl(item.project_url || '');
+    setTitle(item.title || '');
+    const isPreset = CATEGORIES.includes(item.category);
+    setCategory(isPreset ? item.category : 'Other');
+    setCustomCategory(isPreset ? '' : item.category || '');
     setOverview(item.overview || '');
     setDescription(item.description || '');
-    setTechText((item.tech || []).join(', '));
+    setTechTags(Array.isArray(item.tech) ? item.tech : []);
+    setTechInput('');
     setGoalsText((item.goals || []).join('\n'));
     setResultsText((item.results || []).join('\n'));
     setDuration(item.duration || '');
     setBgGradient(item.bg_gradient || GRADIENTS[3].value);
     setImageUrl(item.image_url || '');
     setVideoUrl(item.video_url || '');
-    setImages(item.images || []);
-    setProjectUrl(item.project_url || '');
+    const existingImages: string[] = Array.isArray(item.images) && item.images.length > 0
+      ? item.images
+      : item.image_url
+        ? [item.image_url]
+        : [];
+    setImages(existingImages);
+    setFetchStatus(null);
+    setImageSourceBadge(null);
+    setShowOptional(Boolean(item.duration || item.video_url || (item.goals || []).length || (item.results || []).length));
     setIsModalOpen(true);
+  };
+
+  // Auto-fill from live website URL & save fetched image to Hostinger local storage
+  const handleFetchFromUrl = async () => {
+    if (!projectUrl.trim()) {
+      setFetchStatus({ type: 'error', message: 'Please paste a website URL first.' });
+      return;
+    }
+
+    setIsFetchingUrl(true);
+    setFetchStatus(null);
+
+    try {
+      const res = await fetchWebsiteMetadata(projectUrl);
+
+      if (res.data) {
+        if (res.data.projectUrl) setProjectUrl(res.data.projectUrl);
+        if (res.data.title) setTitle(res.data.title);
+        if (res.data.category) {
+          if (CATEGORIES.includes(res.data.category)) {
+            setCategory(res.data.category);
+            setCustomCategory('');
+          } else {
+            setCategory('Other');
+            setCustomCategory(res.data.category);
+          }
+        }
+        if (res.data.overview) setOverview(res.data.overview);
+        if (res.data.description) setDescription(res.data.description);
+        if (res.data.tech && res.data.tech.length > 0) {
+          setTechTags(res.data.tech);
+        }
+        if (res.data.imageUrl) {
+          setImageUrl(res.data.imageUrl);
+          setImages((prev) => [res.data!.imageUrl, ...prev.filter((u) => u !== res.data!.imageUrl)]);
+          setImageSourceBadge('fetched');
+        }
+      }
+
+      setFetchStatus({
+        type: res.success ? 'success' : 'error',
+        message: res.message,
+      });
+    } catch {
+      setFetchStatus({
+        type: 'error',
+        message: 'Could not connect to fetch website details. Please enter them manually.',
+      });
+    } finally {
+      setIsFetchingUrl(false);
+    }
+  };
+
+  // Upload images directly to Hostinger local storage via API route
+  const handleLocalUpload = async (e: React.ChangeEvent<HTMLInputElement>, replaceFirst = false) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      Array.from(files).forEach((file) => formData.append('files', file));
+
+      const res = await fetch('/api/uploads/portfolio', {
+        method: 'POST',
+        body: formData,
+      });
+      const json = await res.json();
+
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Upload failed.');
+      }
+
+      const uploadedUrls: string[] = json.urls || [];
+      if (uploadedUrls.length > 0) {
+        if (replaceFirst) {
+          setImages((prev) => [uploadedUrls[0], ...prev.slice(1)]);
+          setImageUrl(uploadedUrls[0]);
+        } else {
+          setImages((prev) => [...prev, ...uploadedUrls]);
+          if (!imageUrl) setImageUrl(uploadedUrls[0]);
+        }
+        setImageSourceBadge('uploaded');
+        triggerToast(`Saved ${uploadedUrls.length} image${uploadedUrls.length > 1 ? 's' : ''} to local server storage.`);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to upload image.';
+      triggerToast(msg, 'error');
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleAddTechTag = (e?: React.KeyboardEvent | React.MouseEvent) => {
+    if (e && 'key' in e && e.key !== 'Enter' && e.key !== ',') return;
+    if (e) e.preventDefault();
+    const cleaned = techInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t && !techTags.includes(t));
+    if (cleaned.length > 0) {
+      setTechTags((prev) => [...prev, ...cleaned]);
+    }
+    setTechInput('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !category.trim()) {
-      triggerToast('Title and Category are required.', 'error');
+    const finalCategory = category === 'Other' ? customCategory.trim() || 'Other' : category;
+
+    if (!title.trim() || !finalCategory) {
+      triggerToast('Project title and category are required.', 'error');
       return;
     }
 
-    const firstImage = images.length > 0 ? images[0] : imageUrl.trim();
+    // Flush any pending typed tech tag
+    const pendingTags = techInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t && !techTags.includes(t));
+    const finalTech = [...techTags, ...pendingTags];
+
+    const primaryImage = images.length > 0 ? images[0] : imageUrl.trim();
 
     const payload = {
       title: title.trim(),
-      category: category.trim(),
+      category: finalCategory,
       overview: overview.trim(),
       description: description.trim(),
-      tech: techText.split(',').map((t) => t.trim()).filter(Boolean),
+      tech: finalTech,
       goals: goalsText.split('\n').map((g) => g.trim()).filter(Boolean),
       results: resultsText.split('\n').map((r) => r.trim()).filter(Boolean),
       duration: duration.trim(),
       bg_gradient: bgGradient,
-      image_url: firstImage,
+      image_url: primaryImage,
       video_url: videoUrl.trim(),
-      images: images,
+      images,
       project_url: projectUrl.trim()
     };
 
-    if (editingItem) {
-      const res = await updatePortfolioItem(editingItem.id, payload);
-      if (res.success) {
-        triggerToast('Portfolio item updated.');
-        setIsModalOpen(false);
-        loadData();
+    setIsSaving(true);
+    try {
+      if (editingItem) {
+        const res = await updatePortfolioItem(editingItem.id, payload);
+        if (res.success) {
+          triggerToast('Project updated.');
+          setIsModalOpen(false);
+          loadData();
+        } else {
+          triggerToast(res.message || 'Failed to update project.', 'error');
+        }
       } else {
-        triggerToast(res.message || 'Failed to update item.', 'error');
+        const res = await addPortfolioItem(payload);
+        if (res.success) {
+          triggerToast('Project added to portfolio.');
+          setIsModalOpen(false);
+          loadData();
+        } else {
+          triggerToast(res.message || 'Failed to create project.', 'error');
+        }
       }
-    } else {
-      const res = await addPortfolioItem(payload);
-      if (res.success) {
-        triggerToast('Portfolio item added.');
-        setIsModalOpen(false);
-        loadData();
-      } else {
-        triggerToast(res.message || 'Failed to create item.', 'error');
-      }
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -209,7 +332,7 @@ export default function AdminPortfolioPage() {
     setDeleteModal({
       isOpen: true,
       id: item.id,
-      title: `Delete '${item.title}'?`,
+      title: `Delete "${item.title}"?`,
       isLoading: false
     });
   };
@@ -218,19 +341,23 @@ export default function AdminPortfolioPage() {
     setDeleteModal((prev) => ({ ...prev, isLoading: true }));
     const res = await deletePortfolioItem(deleteModal.id);
     if (res.success) {
-      triggerToast('Portfolio item deleted.');
+      triggerToast('Project deleted.');
       setDeleteModal({ isOpen: false, id: '', title: '', isLoading: false });
       loadData();
     } else {
-      triggerToast(res.message || 'Failed to delete item.', 'error');
+      triggerToast(res.message || 'Failed to delete project.', 'error');
       setDeleteModal((prev) => ({ ...prev, isLoading: false }));
     }
   };
 
-  const filteredItems = items.filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase()) ||
-    item.category.toLowerCase().includes(search.toLowerCase())
+  const filteredItems = items.filter(
+    (item) =>
+      (item.title || '').toLowerCase().includes(search.toLowerCase()) ||
+      (item.category || '').toLowerCase().includes(search.toLowerCase()) ||
+      (item.tech || []).some((t: string) => t.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const primaryPreview = images[0] || imageUrl;
 
   return (
     <div className="space-y-6">
@@ -238,147 +365,162 @@ export default function AdminPortfolioPage() {
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className={`fixed top-6 right-6 z-50 px-4 py-3 rounded-xl border shadow-xl flex items-center gap-2.5 backdrop-blur-md ${
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            className={`fixed top-5 right-5 z-[60] px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-sm font-medium ${
               toast.type === 'error'
-                ? 'bg-red-950/80 border-red-500/25 text-red-200'
-                : 'bg-emerald-950/80 border-emerald-500/25 text-emerald-200'
+                ? 'admin-badge-red'
+                : 'bg-[var(--admin-surface)] border-[var(--admin-border)] text-[var(--admin-text)]'
             }`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${toast.type === 'error' ? 'bg-red-400' : 'bg-primary'}`} />
-            <span className="text-xs font-medium tracking-wide">{toast.message}</span>
+            {toast.type === 'error' ? (
+              <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 text-[var(--admin-accent)] shrink-0" />
+            )}
+            <span>{toast.message}</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Portfolio Showcase</h1>
-          <p className="text-zinc-500 text-xs mt-1">
-            Manage your agency portfolio items showcased on the public website.
+          <h1 className="text-2xl font-bold text-[var(--admin-text)] tracking-tight">Portfolio</h1>
+          <p className="text-sm text-[var(--admin-text-muted)] mt-0.5">
+            Manage showcase projects displayed on your public website.
           </p>
         </div>
-        
+
         <button
+          type="button"
           onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold text-xs tracking-wider uppercase transition-all shadow-md shadow-primary/10 active:scale-[0.98] cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-medium text-sm transition-colors cursor-pointer"
         >
-          <Plus className="h-4 w-4" /> Add Portfolio Item
+          <Plus className="h-4 w-4" /> Add Project
         </button>
       </div>
 
-      {/* Search Toolbar */}
-      <div className="glass-panel p-4 rounded-xl border border-white/5 flex items-center gap-3">
-        <div className="relative flex-grow">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
-          <input
-            type="text"
-            placeholder="Search projects by title, category, or stack..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-zinc-950/60 border border-white/5 rounded-lg pl-10 pr-4 py-2 text-xs text-white focus:outline-none focus:border-primary/50"
-          />
-        </div>
+      {/* Search Bar */}
+      <div className="relative max-w-md">
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--admin-text-muted)]" />
+        <input
+          type="text"
+          placeholder="Search projects by title, category, or tech..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[var(--admin-accent)]"
+        />
       </div>
 
-      {/* Showcase Grid */}
+      {/* Portfolio Grid */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-24 text-zinc-500 font-mono text-xs">
-          <Loader2 className="h-6 w-6 animate-spin text-primary mb-3" />
-          Loading portfolio items...
+        <div className="flex flex-col items-center justify-center py-24 text-[var(--admin-text-muted)] text-sm gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--admin-accent)]" />
+          <span>Loading portfolio projects...</span>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="glass-panel p-16 rounded-xl border border-white/5 text-center flex flex-col items-center justify-center">
-          <FolderOpen className="h-10 w-10 text-zinc-600 mb-4" />
-          <h3 className="text-sm font-bold text-zinc-400">No Showcase Projects Found</h3>
-          <p className="text-xs text-zinc-650 mt-1 max-w-sm">
-            {search ? 'No items match your search term.' : 'Get started by creating your first agency portfolio item.'}
+        <div className="bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-xl py-16 px-6 text-center">
+          <FolderOpen className="h-9 w-9 text-[var(--admin-text-muted)] mx-auto mb-3" />
+          <h3 className="text-base font-semibold text-[var(--admin-text)]">No projects found</h3>
+          <p className="text-sm text-[var(--admin-text-muted)] mt-1 mb-5 max-w-sm mx-auto">
+            {search
+              ? 'No projects matched your search.'
+              : 'Paste a live website link to auto-fill and create your first showcase project.'}
           </p>
+          {!search && (
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-medium text-sm cursor-pointer"
+            >
+              <Plus className="h-4 w-4" /> Add Project
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredItems.map((item) => (
-            <div
+            <article
               key={item.id}
-              className="glass-card rounded-xl overflow-hidden flex flex-col h-full border border-white/5 group hover:border-white/10"
+              className="bg-[var(--admin-surface)] border border-[var(--admin-border)] hover:border-[var(--admin-border-strong)] rounded-xl overflow-hidden flex flex-col transition-colors shadow-xs"
             >
-              {/* Media Thumbnail */}
-              <div className="aspect-[16/10] relative bg-zinc-950 border-b border-white/5 overflow-hidden">
+              <div className="aspect-[16/10] bg-[var(--admin-surface-muted)] border-b border-[var(--admin-border)] relative overflow-hidden">
                 {item.image_url ? (
                   <img
                     src={item.image_url}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
-                  <div className={`w-full h-full bg-gradient-to-br ${item.bg_gradient} flex items-center justify-center p-6 text-center`}>
-                    <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold block mb-1">
-                      {item.category}
-                    </span>
+                  <div className="w-full h-full flex flex-col items-center justify-center text-[var(--admin-text-muted)] gap-1.5">
+                    <ImageIcon className="h-6 w-6 opacity-60" />
+                    <span className="text-xs font-medium">{item.category}</span>
                   </div>
                 )}
-                
-                {/* Icons indicators */}
-                <div className="absolute top-3 right-3 flex gap-1.5">
-                  {item.image_url && (
-                    <span className="bg-black/60 border border-white/10 p-1.5 rounded-lg text-zinc-300" title="Has Photo">
-                      <ImageIcon className="h-3 w-3" />
-                    </span>
-                  )}
-                  {item.video_url && (
-                    <span className="bg-black/60 border border-white/10 p-1.5 rounded-lg text-zinc-300" title="Has Video Demo">
-                      <VideoIcon className="h-3 w-3" />
-                    </span>
-                  )}
-                </div>
+                {item.project_url && (
+                  <a
+                    href={item.project_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open live website"
+                    className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-[var(--admin-surface)]/95 border border-[var(--admin-border)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] shadow-sm"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
               </div>
 
-              {/* Contents */}
-              <div className="p-5 flex-grow flex flex-col justify-between">
+              <div className="p-4 flex-1 flex flex-col justify-between">
                 <div>
-                  <span className="text-[9px] bg-primary/5 text-primary-light border border-primary/10 rounded px-2 py-0.5 font-bold uppercase tracking-wider">
+                  <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)]">
                     {item.category}
                   </span>
-                  <h3 className="text-base font-bold text-white mt-2.5 truncate">{item.title}</h3>
-                  <p className="text-zinc-400 text-xs mt-1.5 line-clamp-2 leading-relaxed">
-                    {item.overview || 'No overview provided.'}
+                  <h3 className="text-base font-semibold text-[var(--admin-text)] mt-2 truncate">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[var(--admin-text-secondary)] mt-1 line-clamp-2 leading-relaxed">
+                    {item.overview || item.description || 'No description provided.'}
                   </p>
 
-                  {/* Tech chips */}
                   {item.tech && item.tech.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-4">
+                    <div className="flex flex-wrap gap-1.5 mt-3">
                       {item.tech.slice(0, 3).map((t: string) => (
-                        <span key={t} className="text-[9px] bg-zinc-950 border border-white/5 text-zinc-500 font-mono px-1.5 py-0.5 rounded">
+                        <span
+                          key={t}
+                          className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)]"
+                        >
                           {t}
                         </span>
                       ))}
                       {item.tech.length > 3 && (
-                        <span className="text-[9px] text-zinc-600 font-mono px-1">+{item.tech.length - 3} more</span>
+                        <span className="text-[11px] text-[var(--admin-text-muted)] px-1 py-0.5">
+                          +{item.tech.length - 3}
+                        </span>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Actions row */}
-                <div className="flex gap-2.5 border-t border-white/5 mt-5 pt-4">
+                <div className="flex gap-2 mt-4 pt-3 border-t border-[var(--admin-border)]">
                   <button
+                    type="button"
                     onClick={() => handleOpenEdit(item)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/5 text-zinc-300 hover:text-white text-xs font-semibold cursor-pointer transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[var(--admin-border)] hover:bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] text-xs font-medium cursor-pointer transition-colors"
                   >
                     <Edit2 className="h-3.5 w-3.5" /> Edit
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleOpenDelete(item)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-red-950/20 hover:bg-red-900/30 border border-red-500/10 text-red-400 hover:text-red-300 text-xs font-semibold cursor-pointer transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg border admin-danger-btn text-xs font-medium cursor-pointer transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Delete
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
@@ -387,275 +529,462 @@ export default function AdminPortfolioPage() {
       <DeleteConfirmModal
         isOpen={deleteModal.isOpen}
         title={deleteModal.title}
-        description="Are you sure you want to delete this portfolio item? This action is permanent and it will be immediately removed from the public website showcase."
+        description="This project will be permanently removed from your public portfolio showcase."
         onClose={() => setDeleteModal({ isOpen: false, id: '', title: '', isLoading: false })}
         onConfirm={handleDeleteConfirm}
         isLoading={deleteModal.isLoading}
       />
 
-      {/* Add / Edit Slideover / Dialog Modal */}
+      {/* Add / Edit Project Modal (Clean 2-Column with URL Auto-Fill) */}
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-black/85 backdrop-blur-sm"
+              className="fixed inset-0 admin-backdrop"
             />
 
-            {/* Modal Box */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-3xl glass-panel bg-zinc-900 border border-white/10 rounded-2xl p-6 md:p-8 z-10 shadow-2xl max-h-[85vh] overflow-y-auto"
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.15 }}
+              className="relative w-full max-w-4xl bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl shadow-2xl z-10 max-h-[90vh] flex flex-col overflow-hidden"
             >
-              <h2 className="text-xl font-bold text-white mb-2">
-                {editingItem ? 'Edit Portfolio Showcase' : 'Add Showcase Project'}
-              </h2>
-              <p className="text-xs text-zinc-500 mb-6">
-                Fill in the details to construct a premium showcase template for potential clients to browse.
-              </p>
-
-              <form onSubmit={handleSubmit} className="space-y-5 text-left text-xs">
-                {/* Row 1 */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2">
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Project Title</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. The Riviera Bistro"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Category</label>
-                    <div className="relative">
-                      <select
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="w-full appearance-none px-3 py-2 pr-8 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 cursor-pointer text-xs"
-                      >
-                        <option value="Businesses" className="bg-zinc-950">Businesses</option>
-                        <option value="Restaurants" className="bg-zinc-950">Restaurants</option>
-                        <option value="Law Firms" className="bg-zinc-950">Law Firms</option>
-                        <option value="Dental Clinics" className="bg-zinc-950">Dental Clinics</option>
-                        <option value="Hotels" className="bg-zinc-950">Hotels</option>
-                        <option value="Other" className="bg-zinc-950">Other / Custom</option>
-                      </select>
-                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Categories Fallback if Custom */}
-                {category === 'Other' && (
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Custom Category Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. E-Commerce"
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                )}
-
-                {/* Row 2: Overview & Desc */}
+              {/* Modal Header */}
+              <div className="px-6 py-4 border-b border-[var(--admin-border)] flex items-start justify-between gap-4 shrink-0">
                 <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Card Overview (One-line Hook)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. A premium ordering & booking website designed for a fine dining restaurant group."
-                    value={overview}
-                    onChange={(e) => setOverview(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                  />
+                  <h2 className="text-lg font-bold text-[var(--admin-text)]">
+                    {editingItem ? 'Edit Project' : 'Add Project'}
+                  </h2>
+                  <p className="text-xs text-[var(--admin-text-muted)] mt-0.5">
+                    Paste a live website link to auto-fill project details, or enter manually.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  aria-label="Close modal"
+                  className="p-1.5 rounded-lg text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-muted)] cursor-pointer transition-colors"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Detailed Project Description</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Describe the client challenge, what was developed, and how it solves their issue..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                  />
-                </div>
-
-                {/* Image Upload section */}
-                <div className="space-y-3">
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1">
-                    Showcase Photos / screenshots
+              {/* Scrollable Form Body */}
+              <form id="portfolio-project-form" onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-5 flex-1">
+                {/* Auto-Fill From Website URL Box */}
+                <div className="rounded-xl border border-[var(--admin-accent-border)] bg-[var(--admin-accent-soft)] p-4">
+                  <label
+                    htmlFor="website-url-input"
+                    className="block text-xs font-semibold text-[var(--admin-accent-text)] mb-2"
+                  >
+                    Auto-fill from Website URL
                   </label>
-                  <div className="flex flex-col gap-3">
-                    <label className="flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-xl p-5 bg-zinc-950/40 hover:bg-zinc-950/80 cursor-pointer hover:border-primary/50 transition-colors">
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="relative flex-1">
+                      <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--admin-text-muted)]" />
                       <input
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        onChange={handleImageUpload}
-                        className="hidden"
-                        disabled={isUploading}
+                        id="website-url-input"
+                        type="text"
+                        placeholder="https://example.com"
+                        value={projectUrl}
+                        onChange={(e) => setProjectUrl(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleFetchFromUrl();
+                          }
+                        }}
+                        className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-[var(--admin-accent)]"
                       />
-                      {isUploading ? (
-                        <div className="flex flex-col items-center gap-1.5 py-1">
-                          <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                          <span className="text-[11px] text-zinc-400 font-mono">Uploading assets to Supabase Storage...</span>
-                        </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isFetchingUrl}
+                      onClick={handleFetchFromUrl}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 text-white font-semibold text-sm shrink-0 cursor-pointer transition-colors"
+                    >
+                      {isFetchingUrl ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" /> Fetching...
+                        </>
                       ) : (
-                        <div className="flex flex-col items-center gap-1 py-1">
-                          <ImageIcon className="h-5 w-5 text-zinc-500" />
-                          <span className="text-[11px] text-zinc-400 font-semibold">Upload normal images from local disk</span>
-                          <span className="text-[9px] text-zinc-600 font-mono">Select single or multiple files (JPG, PNG, WebP)</span>
+                        <>
+                          <Sparkles className="h-4 w-4" /> Fetch Details
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {fetchStatus && (
+                    <p
+                      className={`text-xs font-medium mt-2.5 flex items-center gap-1.5 ${
+                        fetchStatus.type === 'success'
+                          ? 'text-[var(--admin-accent-text)]'
+                          : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                    >
+                      {fetchStatus.type === 'success' ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      <span>{fetchStatus.message}</span>
+                    </p>
+                  )}
+                </div>
+
+                {/* 2-Column Main Form */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Left Column — Core Details */}
+                  <div className="lg:col-span-7 space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                        Project Title *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. The Riviera Bistro"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[var(--admin-accent)]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                          Category *
+                        </label>
+                        <div className="relative">
+                          <select
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value)}
+                            className="w-full appearance-none px-3 py-2 pr-8 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[var(--admin-accent)] cursor-pointer"
+                          >
+                            {CATEGORIES.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat === 'Other' ? 'Other / Custom' : cat}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--admin-text-muted)] pointer-events-none" />
+                        </div>
+                      </div>
+
+                      {category === 'Other' && (
+                        <div>
+                          <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                            Custom Category
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. E-Commerce"
+                            value={customCategory}
+                            onChange={(e) => setCustomCategory(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:border-[var(--admin-accent)]"
+                          />
                         </div>
                       )}
-                    </label>
+                    </div>
 
-                    {/* Previews grid */}
-                    {images.length > 0 && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-1">
-                        {images.map((url, idx) => (
-                          <div key={idx} className="relative aspect-[16/10] rounded-lg overflow-hidden border border-white/5 group bg-zinc-950">
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                        One-line Overview
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Short hook shown on the portfolio card"
+                        value={overview}
+                        onChange={(e) => setOverview(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[var(--admin-accent)]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                        Detailed Description
+                      </label>
+                      <textarea
+                        rows={4}
+                        placeholder="Describe what you built, the client challenge, and key highlights..."
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-sm text-[var(--admin-text)] focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-[var(--admin-accent)] resize-y"
+                      />
+                    </div>
+
+                    {/* Interactive Tech Tags */}
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                        Tech Stack
+                      </label>
+                      <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-[var(--admin-accent)]">
+                        {techTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--admin-surface-muted)] text-[var(--admin-text)] text-xs font-medium"
+                          >
+                            {tag}
+                            <button
+                              type="button"
+                              onClick={() => setTechTags((prev) => prev.filter((t) => t !== tag))}
+                              aria-label={`Remove ${tag}`}
+                              className="text-[var(--admin-text-muted)] hover:text-red-500 cursor-pointer"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        ))}
+                        <input
+                          type="text"
+                          value={techInput}
+                          onChange={(e) => setTechInput(e.target.value)}
+                          onKeyDown={handleAddTechTag}
+                          onBlur={() => handleAddTechTag()}
+                          placeholder={techTags.length === 0 ? 'Add tag (Enter or comma)...' : '+ Add tag'}
+                          className="flex-1 min-w-[110px] px-1.5 py-1 text-xs bg-transparent border-none focus:outline-none text-[var(--admin-text)]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column — Local Storage Preview & Optional Section */}
+                  <div className="lg:col-span-5 space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5">
+                        Project Preview (Saved to Hostinger)
+                      </label>
+
+                      <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] overflow-hidden">
+                        {primaryPreview ? (
+                          <div className="relative aspect-[16/10] bg-[var(--admin-surface)]">
                             <img
-                              src={url}
-                              alt={`Screenshot ${idx + 1}`}
-                              className="w-full h-full object-cover"
+                              src={primaryPreview}
+                              alt="Project preview"
+                              className="w-full h-full object-cover object-top"
+                            />
+                            {imageSourceBadge && (
+                              <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[var(--admin-surface)]/95 border border-[var(--admin-accent-border)] text-[11px] font-medium text-[var(--admin-accent-text)] shadow-sm">
+                                {imageSourceBadge === 'fetched' ? 'Saved from site' : 'Saved locally'}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <label className="flex flex-col items-center justify-center aspect-[16/10] p-5 text-center cursor-pointer hover:bg-[var(--admin-border)]/40 transition-colors">
+                            <input
+                              type="file"
+                              multiple
+                              accept="image/*"
+                              onChange={(e) => handleLocalUpload(e, false)}
+                              className="hidden"
+                              disabled={isUploading}
+                            />
+                            {isUploading ? (
+                              <>
+                                <Loader2 className="h-6 w-6 animate-spin text-[var(--admin-accent)] mb-2" />
+                                <span className="text-xs font-medium text-[var(--admin-text-secondary)]">
+                                  Saving to server...
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="h-6 w-6 text-[var(--admin-text-muted)] mb-2" />
+                                <span className="text-xs font-semibold text-[var(--admin-text)]">
+                                  Upload screenshot
+                                </span>
+                                <span className="text-[11px] text-[var(--admin-text-muted)] mt-0.5">
+                                  JPG, PNG, WebP (max 5 MB)
+                                </span>
+                              </>
+                            )}
+                          </label>
+                        )}
+
+                        {primaryPreview && (
+                          <div className="p-2.5 bg-[var(--admin-surface)] border-t border-[var(--admin-border)] flex items-center gap-2">
+                            <input
+                              ref={replaceInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleLocalUpload(e, true)}
+                              className="hidden"
+                              disabled={isUploading}
                             />
                             <button
                               type="button"
-                              onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                              className="absolute top-1 right-1 p-1 rounded bg-black/80 text-red-400 hover:text-red-300 hover:bg-black transition-all cursor-pointer opacity-80 group-hover:opacity-100"
+                              disabled={isUploading}
+                              onClick={() => replaceInputRef.current?.click()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[var(--admin-surface-muted)] text-xs font-medium text-[var(--admin-text-secondary)] cursor-pointer"
                             >
-                              <Trash2 className="h-3 w-3" />
+                              <Upload className="h-3.5 w-3.5" /> Replace
                             </button>
-                            <span className="absolute bottom-1 left-1 bg-black/80 px-1 py-0.5 rounded text-[8px] font-mono text-zinc-400">
-                              {idx === 0 ? 'Thumbnail' : `#${idx + 1}`}
-                            </span>
+                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--admin-border)] hover:bg-[var(--admin-surface-muted)] text-xs font-medium text-[var(--admin-text-secondary)] cursor-pointer">
+                              <input
+                                type="file"
+                                multiple
+                                accept="image/*"
+                                onChange={(e) => handleLocalUpload(e, false)}
+                                className="hidden"
+                                disabled={isUploading}
+                              />
+                              <Plus className="h-3.5 w-3.5" /> Upload More
+                            </label>
                           </div>
-                        ))}
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
 
-                {/* Row 3: URLs & Links */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="md:col-span-2">
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <Globe className="h-3.5 w-3.5 text-zinc-400" /> Live Website URL (Optional link for "Visit Live Website")
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://example.com"
-                      value={projectUrl}
-                      onChange={(e) => setProjectUrl(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                      <VideoIcon className="h-3.5 w-3.5 text-zinc-400" /> Video Demo URL (Optional)
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://youtube.com/watch?v=..."
-                      value={videoUrl}
-                      onChange={(e) => setVideoUrl(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                </div>
+                      {/* Additional Gallery Thumbnails */}
+                      {images.length > 1 && (
+                        <div className="grid grid-cols-4 gap-2 mt-2.5">
+                          {images.map((url, idx) => (
+                            <div
+                              key={`${url}-${idx}`}
+                              className="relative aspect-[16/10] rounded-lg overflow-hidden border border-[var(--admin-border)] group"
+                            >
+                              <img src={url} alt={`Asset ${idx + 1}`} className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                                aria-label="Remove image"
+                                className="absolute top-1 right-1 p-0.5 rounded bg-black/75 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                              {idx === 0 && (
+                                <span className="absolute bottom-0.5 left-0.5 px-1 py-0.25 rounded bg-black/75 text-white text-[9px]">
+                                  Cover
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
 
-                {/* Tech chip input */}
-                <div>
-                  <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Technologies (Comma-separated)</label>
-                  <input
-                    type="text"
-                    placeholder="Next.js 15, Tailwind CSS, TypeScript, Server Actions"
-                    value={techText}
-                    onChange={(e) => setTechText(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                  />
-                </div>
-
-                {/* Row 4: Duration & Gradient */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Project Duration</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 2 Weeks"
-                      value={duration}
-                      onChange={(e) => setDuration(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Background Gradient Preset (Card Fallback)</label>
-                    <div className="relative">
-                      <select
-                        value={bgGradient}
-                        onChange={(e) => setBgGradient(e.target.value)}
-                        className="w-full appearance-none px-3 py-2 pr-8 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 cursor-pointer text-xs"
+                    {/* Collapsible Optional Details */}
+                    <div className="rounded-xl border border-[var(--admin-border)] overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowOptional((prev) => !prev)}
+                        className="w-full px-4 py-3 bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-muted)] flex items-center justify-between text-left text-xs font-semibold text-[var(--admin-text)] cursor-pointer transition-colors"
                       >
-                        {GRADIENTS.map((grad) => (
-                          <option key={grad.value} value={grad.value} className="bg-zinc-950">{grad.name}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 pointer-events-none" />
+                        <span>Optional Details (Duration, Video, Goals & Results)</span>
+                        {showOptional ? (
+                          <ChevronDown className="h-4 w-4 text-[var(--admin-text-muted)] shrink-0" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 text-[var(--admin-text-muted)] shrink-0" />
+                        )}
+                      </button>
+
+                      {showOptional && (
+                        <div className="p-4 border-t border-[var(--admin-border)] space-y-3 bg-[var(--admin-surface-muted)]/40">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)] mb-1">
+                                Duration
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="e.g. 2 Weeks"
+                                value={duration}
+                                onChange={(e) => setDuration(e.target.value)}
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)] mb-1">
+                                Card Gradient Fallback
+                              </label>
+                              <select
+                                value={bgGradient}
+                                onChange={(e) => setBgGradient(e.target.value)}
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                              >
+                                {GRADIENTS.map((grad) => (
+                                  <option key={grad.value} value={grad.value}>
+                                    {grad.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)] mb-1">
+                              Video Demo URL
+                            </label>
+                            <input
+                              type="url"
+                              placeholder="https://youtube.com/watch?v=..."
+                              value={videoUrl}
+                              onChange={(e) => setVideoUrl(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)] mb-1">
+                              Project Goals (one per line)
+                            </label>
+                            <textarea
+                              rows={2}
+                              placeholder="Increase direct bookings&#10;Improve mobile speed"
+                              value={goalsText}
+                              onChange={(e) => setGoalsText(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-medium text-[var(--admin-text-secondary)] mb-1">
+                              Outcomes / Results (one per line)
+                            </label>
+                            <textarea
+                              rows={2}
+                              placeholder="+135% online bookings&#10;Sub-500ms load time"
+                              value={resultsText}
+                              onChange={(e) => setResultsText(e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-xs text-[var(--admin-text)]"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
+              </form>
 
-                {/* Lists inputs: Goals & Results */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Project Goals (One goal per line)</label>
-                    <textarea
-                      rows={3}
-                      placeholder="e.g. Build trust through photography showcases.&#10;Reduce seat reservation friction."
-                      value={goalsText}
-                      onChange={(e) => setGoalsText(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Project Outcomes / Metrics (One result per line)</label>
-                    <textarea
-                      rows={3}
-                      placeholder="e.g. +135% Increase in online bookings.&#10;Lighthouse score 100/100."
-                      value={resultsText}
-                      onChange={(e) => setResultsText(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-zinc-950/60 border border-white/5 text-white focus:outline-none focus:border-primary/50 text-xs"
-                    />
-                  </div>
-                </div>
-
-                {/* Action buttons */}
-                <div className="flex gap-3 justify-end pt-4 border-t border-white/5">
+              {/* Modal Footer */}
+              <div className="px-6 py-4 border-t border-[var(--admin-border)] bg-[var(--admin-surface)] flex items-center justify-between gap-4 shrink-0">
+                <span className="text-xs text-[var(--admin-text-muted)] hidden sm:inline">
+                  Fields can be edited anytime before saving.
+                </span>
+                <div className="flex items-center gap-2.5 ml-auto">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="py-2.5 px-5 rounded-lg bg-zinc-950/60 hover:bg-zinc-900 border border-white/5 text-zinc-400 hover:text-white font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)] text-sm font-medium cursor-pointer transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="py-2.5 px-6 rounded-lg bg-primary hover:bg-primary-dark text-white font-bold cursor-pointer"
+                    form="portfolio-project-form"
+                    disabled={isSaving || isUploading}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer transition-colors"
                   >
-                    {editingItem ? 'Save Changes' : 'Create Showcase'}
+                    {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {editingItem ? 'Save Changes' : 'Save Project'}
                   </button>
                 </div>
-              </form>
+              </div>
             </motion.div>
           </div>
         )}

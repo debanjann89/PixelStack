@@ -29,49 +29,47 @@ export default function DeleteConfirmModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            transition={{ duration: 0.15 }}
+            className="absolute inset-0 admin-backdrop"
             onClick={isLoading ? undefined : onClose}
           />
-          
+
           {/* Modal Container */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.96, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', duration: 0.3 }}
-            className="relative w-full max-w-md glass-panel bg-zinc-900 border border-white/10 rounded-2xl shadow-2xl p-6 z-10 text-center overflow-hidden"
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: 0.15 }}
+            className="relative w-full max-w-md bg-[var(--admin-surface,var(--card))] border border-[var(--admin-border,var(--border))] rounded-2xl shadow-xl p-6 z-10 text-center"
           >
-            {/* Upper Glow Accent */}
-            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-red-500/50 via-rose-600 to-red-500/50" />
-
-            {/* Close Button */}
             {!isLoading && (
               <button
+                type="button"
                 onClick={onClose}
-                className="absolute top-4 right-4 p-1 rounded-lg text-zinc-500 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                aria-label="Close"
+                className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--admin-text-muted,var(--neutral-500))] hover:text-[var(--admin-text,var(--foreground))] hover:bg-[var(--admin-surface-muted,var(--neutral-900))] transition-colors cursor-pointer"
               >
-                <X className="h-4.5 w-4.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
 
-            {/* Alert Icon */}
-            <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-              <AlertTriangle className="h-5 w-5 text-red-400" />
+            <div className="w-11 h-11 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
             </div>
 
-            {/* Text Contents */}
-            <h3 className="text-base font-bold text-white tracking-tight mb-2">{title}</h3>
-            <p className="text-zinc-400 text-xs leading-relaxed mb-6 px-2">
+            <h3 className="text-base font-bold text-[var(--admin-text,var(--foreground))] mb-2">
+              {title}
+            </h3>
+            <p className="text-[var(--admin-text-secondary,var(--neutral-400))] text-sm leading-relaxed mb-6">
               {description}
             </p>
 
-            {/* Actions Buttons */}
-            <div className="flex gap-3 justify-center">
+            <div className="flex gap-3">
               <button
                 type="button"
                 disabled={isLoading}
                 onClick={onClose}
-                className="flex-1 py-2.5 px-4 rounded-lg bg-zinc-950/60 hover:bg-zinc-900 border border-white/5 text-zinc-400 hover:text-white text-xs font-semibold tracking-wide uppercase transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                className="flex-1 py-2.5 px-4 rounded-lg bg-[var(--admin-surface,transparent)] hover:bg-[var(--admin-surface-muted,var(--neutral-900))] border border-[var(--admin-border-strong,var(--border))] text-[var(--admin-text-secondary,var(--neutral-300))] text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -79,15 +77,15 @@ export default function DeleteConfirmModal({
                 type="button"
                 disabled={isLoading}
                 onClick={onConfirm}
-                className="flex-1 py-2.5 px-4 rounded-lg bg-red-650 hover:bg-red-700 text-white text-xs font-bold tracking-wide uppercase transition-all shadow-lg shadow-red-900/20 active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none"
+                className="flex-1 py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Deleting...
+                    <Loader2 className="h-4 w-4 animate-spin" /> Deleting...
                   </>
                 ) : (
                   <>
-                    <Trash2 className="h-3.5 w-3.5" /> Confirm Delete
+                    <Trash2 className="h-4 w-4" /> Delete
                   </>
                 )}
               </button>

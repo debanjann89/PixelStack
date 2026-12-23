@@ -8,6 +8,13 @@ import {
   ConsultationInput
 } from './schemas';
 import { sendLeadNotification, sendClientConfirmation } from '@/lib/mailer';
+import {
+  MAX_HTML_BYTES,
+  downloadAndSaveRemoteImage,
+  isSafePublicUrl,
+  normalizeUrlInput,
+  readResponseWithLimit,
+} from '@/lib/localUploads';
 
 // Static Portfolio Projects (used by public portfolio page)
 const PORTFOLIO_PROJECTS = [
@@ -1252,5 +1259,326 @@ export async function fetchInstagramReelMetadata(rawUrl: string) {
   } catch (err: any) {
     console.error('Error fetching reel metadata:', err);
     return { success: false, message: err.message || 'Failed to analyze Instagram Reel.' };
+  }
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/g, (_, num) => {
+      const code = Number(num);
+      return Number.isFinite(code) ? String.fromCharCode(code) : '';
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCharCode(code) : '';
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractMetaContent(html: string, keys: string[]): string {
+  const metaTags = html.match(/<meta\s+[^>]*>/gi) || [];
+  for (const key of keys) {
+    const target = key.toLowerCase();
+    for (const tag of metaTags) {
+      const propMatch = tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i);
+      if (!propMatch || propMatch[1].toLowerCase() !== target) continue;
+      const contentMatch = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i);
+      if (contentMatch && contentMatch[1].trim()) {
+        return decodeHtmlEntities(contentMatch[1]);
+      }
+    }
+  }
+  return '';
+}
+
+function extractLinkHref(html: string, relPattern: RegExp): string {
+  const linkTags = html.match(/<link\s+[^>]*>/gi) || [];
+  for (const tag of linkTags) {
+    const relMatch = tag.match(/\brel\s*=\s*["']([^"']+)["']/i);
+    if (!relMatch || !relPattern.test(relMatch[1])) continue;
+    const hrefMatch = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+    if (hrefMatch && hrefMatch[1].trim()) {
+      return decodeHtmlEntities(hrefMatch[1]);
+    }
+  }
+  return '';
+}
+
+function cleanProjectTitle(rawTitle: string, siteName: string, hostname: string): string {
+  if (siteName && siteName.length >= 2 && siteName.length <= 48) {
+    return siteName;
+  }
+  if (rawTitle) {
+    const segments = rawTitle.split(/\s*(?:\||—|–|•|\s-\s)\s*/).map((s) => s.trim()).filter(Boolean);
+    const candidate = segments[0] || rawTitle.trim();
+    if (candidate.length >= 2 && candidate.length <= 70) {
+      return candidate;
+    }
+    return rawTitle.trim().slice(0, 68);
+  }
+  const cleanHost = hostname.replace(/^www\./i, '').split('.')[0] || 'Website Project';
+  return cleanHost
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function detectCategory(text: string): string {
+  const t = text.toLowerCase();
+  if (/\b(restaurant|bistro|cafe|dining|menu|reservation|bakery|pizza|food|kitchen|catering|bar)\b/.test(t)) {
+    return 'Restaurants';
+  }
+  if (/\b(dental|dentist|orthodont|clinic|doctor|hospital|healthcare|patient|medical|diagnostic|smile|teeth)\b/.test(t)) {
+    return 'Dental Clinics';
+  }
+  if (/\b(law|legal|attorney|lawyer|advocate|litigation|firm|compliance|notary|court)\b/.test(t)) {
+    return 'Law Firms';
+  }
+  if (/\b(hotel|resort|booking|villa|stay|suites|hospitality|homestay|lodge|tour|travel)\b/.test(t)) {
+    return 'Hotels';
+  }
+  return 'Businesses';
+}
+
+function detectTechStack(html: string, headers: Headers): string[] {
+  const lower = html.toLowerCase();
+  const poweredBy = (headers.get('x-powered-by') || '').toLowerCase();
+  const server = (headers.get('server') || '').toLowerCase();
+  const detected: string[] = [];
+
+  const add = (name: string) => {
+    if (!detected.includes(name)) detected.push(name);
+  };
+
+  if (lower.includes('/_next/') || lower.includes('__next_data__') || lower.includes('__next_f') || poweredBy.includes('next.js')) {
+    add('Next.js');
+    add('React');
+  } else if (lower.includes('data-reactroot') || lower.includes('__react_devtools')) {
+    add('React');
+  }
+
+  if (lower.includes('/_nuxt/') || lower.includes('__nuxt__')) {
+    add('Nuxt.js');
+    add('Vue.js');
+  } else if (lower.includes('data-v-') || lower.includes('vue.min.js')) {
+    add('Vue.js');
+  }
+
+  if (lower.includes('wp-content/') || lower.includes('wp-includes/') || /name=["']generator["'][^>]*wordpress/i.test(html)) {
+    add('WordPress');
+  }
+  if (lower.includes('cdn.shopify.com') || lower.includes('shopify.theme')) {
+    add('Shopify');
+  }
+  if (lower.includes('website-files.com') || lower.includes('data-wf-page')) {
+    add('Webflow');
+  }
+  if (lower.includes('static.wixstatic.com') || lower.includes('wix-bolt')) {
+    add('Wix');
+  }
+  if (lower.includes('framerusercontent.com') || lower.includes('data-framer-hydrate')) {
+    add('Framer');
+  }
+  if (lower.includes('tailwind') || /class=["'][^"']*(?:flex|grid|rounded-|px-\d|py-\d|bg-zinc|bg-slate|text-emerald)/.test(html)) {
+    add('Tailwind CSS');
+  }
+  if (lower.includes('bootstrap.min.css') || lower.includes('bootstrap.bundle')) {
+    add('Bootstrap');
+  }
+  if (lower.includes('supabase.co')) {
+    add('Supabase');
+  }
+  if (lower.includes('gsap')) {
+    add('GSAP');
+  }
+  if (server.includes('vercel') && !detected.includes('Next.js')) {
+    add('Vercel');
+  }
+
+  return detected.slice(0, 6);
+}
+
+export interface WebsiteMetadataResult {
+  success: boolean;
+  message: string;
+  fieldsFilled?: string[];
+  imageSavedLocally?: boolean;
+  data?: {
+    title: string;
+    category: string;
+    overview: string;
+    description: string;
+    projectUrl: string;
+    imageUrl: string;
+    tech: string[];
+  };
+}
+
+export async function fetchWebsiteMetadata(rawUrl: string): Promise<WebsiteMetadataResult> {
+  const normalized = normalizeUrlInput(rawUrl || '');
+  if (!normalized) {
+    return { success: false, message: 'Please enter a website URL.' };
+  }
+
+  const safety = await isSafePublicUrl(normalized);
+  if (!safety.ok) {
+    return { success: false, message: safety.reason };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(safety.url.toString(), {
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; DNBPortfolioBot/1.0; +https://dnbdigitals.in)',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      return {
+        success: false,
+        message: `Website returned HTTP ${res.status}. URL saved — you can fill the details manually.`,
+        data: {
+          title: cleanProjectTitle('', '', safety.url.hostname),
+          category: 'Businesses',
+          overview: '',
+          description: '',
+          projectUrl: safety.url.toString(),
+          imageUrl: '',
+          tech: [],
+        },
+      };
+    }
+
+    // Re-check final URL after redirects
+    const finalUrl = res.url || safety.url.toString();
+    const finalCheck = await isSafePublicUrl(finalUrl);
+    if (!finalCheck.ok) {
+      return { success: false, message: finalCheck.reason };
+    }
+
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
+      return {
+        success: false,
+        message: 'That URL did not return a standard webpage. Please enter the project details manually.',
+      };
+    }
+
+    const buffer = await readResponseWithLimit(res, MAX_HTML_BYTES);
+    const html = buffer.toString('utf8');
+
+    const titleTagMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const rawTitleTag = titleTagMatch ? decodeHtmlEntities(titleTagMatch[1]) : '';
+    const ogTitle = extractMetaContent(html, ['og:title', 'twitter:title']);
+    const siteName = extractMetaContent(html, ['og:site_name', 'application-name']);
+    const title = cleanProjectTitle(ogTitle || rawTitleTag, siteName, finalCheck.url.hostname);
+
+    let fullDesc = extractMetaContent(html, ['og:description', 'description', 'twitter:description']);
+    if (!fullDesc) {
+      // Fallback: grab first substantial paragraph inside body
+      const paragraphs = html.match(/<p[^>]*>([\s\S]*?)<\/p>/gi) || [];
+      for (const p of paragraphs) {
+        const clean = decodeHtmlEntities(p.replace(/<[^>]+>/g, ' '));
+        if (clean.length >= 45 && clean.length <= 420) {
+          fullDesc = clean;
+          break;
+        }
+      }
+    }
+
+    let overview = '';
+    if (fullDesc) {
+      const firstSentence = fullDesc.split(/(?<=[.!?])\s+/)[0]?.trim() || fullDesc;
+      overview = firstSentence.length > 130 ? `${firstSentence.slice(0, 127).trim()}...` : firstSentence;
+    }
+
+    const canonicalRaw = extractLinkHref(html, /^canonical$/i);
+    let projectUrl = finalCheck.url.toString();
+    if (canonicalRaw) {
+      try {
+        projectUrl = new URL(canonicalRaw, finalCheck.url).toString();
+      } catch {
+        // Keep finalCheck.url
+      }
+    }
+
+    // Attempt to fetch & save og:image / twitter:image directly to Hostinger local storage
+    const rawImage = extractMetaContent(html, ['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src']);
+    let imageUrl = '';
+    let imageSavedLocally = false;
+
+    if (rawImage) {
+      try {
+        const resolvedImgUrl = new URL(rawImage, finalCheck.url).toString();
+        const savedLocal = await downloadAndSaveRemoteImage(resolvedImgUrl);
+        if (savedLocal) {
+          imageUrl = savedLocal;
+          imageSavedLocally = true;
+        }
+      } catch {
+        // Ignore bad image URL
+      }
+    }
+
+    const tech = detectTechStack(html, res.headers);
+    const category = detectCategory(`${title} ${projectUrl} ${fullDesc} ${rawTitleTag}`);
+
+    const fieldsFilled: string[] = [];
+    if (title) fieldsFilled.push('title');
+    if (category) fieldsFilled.push('category');
+    if (overview) fieldsFilled.push('overview');
+    if (fullDesc) fieldsFilled.push('description');
+    if (imageUrl) fieldsFilled.push('preview image');
+    if (tech.length > 0) fieldsFilled.push(`${tech.length} tech ${tech.length === 1 ? 'tag' : 'tags'}`);
+
+    return {
+      success: true,
+      message: `Auto-filled ${fieldsFilled.join(', ')}${imageSavedLocally ? ' (image saved locally)' : ''}.`,
+      fieldsFilled,
+      imageSavedLocally,
+      data: {
+        title,
+        category,
+        overview,
+        description: fullDesc,
+        projectUrl,
+        imageUrl,
+        tech,
+      },
+    };
+  } catch (err: unknown) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    return {
+      success: false,
+      message: isAbort
+        ? 'That website took too long to respond. URL saved — please fill the remaining details manually.'
+        : 'Could not read that website automatically. URL saved — please fill the details manually.',
+      data: {
+        title: cleanProjectTitle('', '', safety.url.hostname),
+        category: 'Businesses',
+        overview: '',
+        description: '',
+        projectUrl: safety.url.toString(),
+        imageUrl: '',
+        tech: [],
+      },
+    };
+  } finally {
+    clearTimeout(timeout);
   }
 }

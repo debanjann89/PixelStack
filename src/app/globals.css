@@ -526,3 +526,301 @@ html.light .christmas-snow-bank {
   filter: drop-shadow(0 -1px 4px rgba(100, 140, 180, 0.22));
   opacity: 0.9;
 }
+
+/* ============================================
+   ADMIN CONSOLE THEME (SCOPED — NEVER AFFECTS PUBLIC SITE)
+   Light mode default, flat matte dark mode via .admin-dark
+   ============================================ */
+
+/* Remove public navbar top padding & dark body strip on /admin routes */
+body:has(.admin-theme) {
+  background-color: #f8fafc !important;
+}
+body:has(.admin-theme.admin-dark) {
+  background-color: #0b0d10 !important;
+}
+body:has(.admin-theme) > main {
+  padding-top: 0 !important;
+  overflow-x: visible;
+}
+
+.admin-theme {
+  --admin-bg: #f8fafc;
+  --admin-surface: #ffffff;
+  --admin-surface-muted: #f1f5f9;
+  --admin-surface-hover: #f8fafc;
+  --admin-border: #e2e8f0;
+  --admin-border-strong: #cbd5e1;
+  --admin-text: #0f172a;
+  --admin-text-secondary: #475569;
+  --admin-text-muted: #64748b;
+  --admin-accent: #059669;
+  --admin-accent-hover: #047857;
+  --admin-accent-soft: #ecfdf5;
+  --admin-accent-border: #a7f3d0;
+  --admin-accent-text: #047857;
+  --admin-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --admin-shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.14);
+
+  /* Override Tailwind color tokens cleanly inside /admin */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --border: #e2e8f0;
+  --primary: #059669;
+  --primary-light: #059669;
+  --primary-dark: #047857;
+  --secondary: #0f766e;
+
+  --bg-black: #ffffff;
+  --fg-white: #0f172a;
+  --neutral-950: #f8fafc;
+  --neutral-900: #ffffff;
+  --neutral-800: #e2e8f0;
+  --neutral-700: #cbd5e1;
+  --neutral-600: #64748b;
+  --neutral-500: #64748b;
+  --neutral-400: #475569;
+  --neutral-300: #334155;
+  --neutral-200: #1e293b;
+  --neutral-100: #0f172a;
+  --neutral-50: #020617;
+
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+.admin-theme.admin-dark {
+  --admin-bg: #0b0d10;
+  --admin-surface: #13161b;
+  --admin-surface-muted: #1b2028;
+  --admin-surface-hover: #181c23;
+  --admin-border: #252b35;
+  --admin-border-strong: #363e4d;
+  --admin-text: #f4f4f5;
+  --admin-text-secondary: #b4bac5;
+  --admin-text-muted: #848d9b;
+  --admin-accent: #10b981;
+  --admin-accent-hover: #059669;
+  --admin-accent-soft: rgba(16, 185, 129, 0.12);
+  --admin-accent-border: rgba(16, 185, 129, 0.28);
+  --admin-accent-text: #34d399;
+  --admin-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --admin-shadow-lg: 0 24px 55px rgba(0, 0, 0, 0.65);
+
+  --background: #0b0d10;
+  --foreground: #f4f4f5;
+  --card: #13161b;
+  --card-foreground: #f4f4f5;
+  --border: #252b35;
+  --primary: #10b981;
+  --primary-light: #34d399;
+  --primary-dark: #059669;
+  --secondary: #14b8a6;
+
+  --bg-black: #0b0d10;
+  --fg-white: #f4f4f5;
+  --neutral-950: #0b0d10;
+  --neutral-900: #13161b;
+  --neutral-800: #252b35;
+  --neutral-700: #363e4d;
+  --neutral-600: #52525b;
+  --neutral-500: #848d9b;
+  --neutral-400: #a1a1aa;
+  --neutral-300: #d4d4d8;
+  --neutral-200: #e4e4e7;
+  --neutral-100: #f4f4f5;
+  --neutral-50: #fafafa;
+}
+
+/* Strip futuristic blur/glow inside admin pages and render crisp SaaS cards */
+.admin-theme .glass-panel,
+.admin-theme .glass-card {
+  background: var(--admin-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--admin-border) !important;
+  box-shadow: var(--admin-shadow) !important;
+}
+
+/* Ensure solid primary / danger buttons always keep crisp white text in both modes */
+.admin-theme .bg-primary,
+.admin-theme .bg-emerald-600,
+.admin-theme .bg-red-600 {
+  color: #ffffff !important;
+}
+.admin-theme .bg-primary svg,
+.admin-theme .bg-emerald-600 svg,
+.admin-theme .bg-red-600 svg {
+  color: #ffffff !important;
+}
+
+/* Readable borders for legacy admin pages still using border-white/5 or border-white/10 */
+.admin-theme .border-white\/5,
+.admin-theme .border-white\/10 {
+  border-color: var(--admin-border) !important;
+}
+
+.admin-theme .hover\:bg-white\/5:hover {
+  background-color: var(--admin-surface-muted) !important;
+}
+
+/* Flatten legacy translucent dark panels inside admin pages */
+.admin-theme .bg-zinc-950\/60,
+.admin-theme .bg-zinc-950\/80,
+.admin-theme .bg-zinc-900\/60,
+.admin-theme .bg-zinc-900\/40,
+.admin-theme .bg-zinc-900\/20,
+.admin-theme .bg-zinc-900\/10 {
+  background-color: var(--admin-surface-muted) !important;
+}
+
+.admin-theme .backdrop-blur-sm,
+.admin-theme .backdrop-blur-md,
+.admin-theme .backdrop-blur-xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.admin-theme .bg-black\/80,
+.admin-theme .bg-black\/85 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+.admin-theme.admin-dark .bg-black\/80,
+.admin-theme.admin-dark .bg-black\/85 {
+  background-color: rgba(0, 0, 0, 0.72) !important;
+}
+
+/* Crisp admin inputs, textareas and selects */
+.admin-theme input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-theme select,
+.admin-theme textarea {
+  background-color: var(--admin-surface);
+  border-color: var(--admin-border-strong);
+  color: var(--admin-text);
+}
+
+.admin-theme select option {
+  background-color: var(--admin-surface);
+  color: var(--admin-text);
+}
+
+/* Theme-accurate semantic status pills (independent of OS prefers-color-scheme) */
+.admin-badge-green {
+  background-color: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+.admin-dark .admin-badge-green {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+.admin-badge-amber {
+  background-color: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+.admin-dark .admin-badge-amber {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.3);
+}
+.admin-badge-blue {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+.admin-dark .admin-badge-blue {
+  background-color: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.3);
+}
+.admin-badge-sky {
+  background-color: #f0f9ff;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+.admin-dark .admin-badge-sky {
+  background-color: rgba(14, 165, 233, 0.14);
+  color: #7dd3fc;
+  border-color: rgba(14, 165, 233, 0.3);
+}
+.admin-badge-red {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.admin-dark .admin-badge-red {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+.admin-theme .admin-danger-btn {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+.admin-theme .admin-danger-btn:hover {
+  background-color: #fee2e2;
+}
+.admin-theme.admin-dark .admin-danger-btn {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #f87171;
+}
+.admin-theme.admin-dark .admin-danger-btn:hover {
+  background-color: rgba(239, 68, 68, 0.22);
+}
+
+.admin-theme input::placeholder,
+.admin-theme textarea::placeholder {
+  color: var(--admin-text-muted);
+}
+
+/* Semantic badges for admin light mode */
+.admin-theme:not(.admin-dark) .text-emerald-400 {
+  color: #047857;
+}
+.admin-theme:not(.admin-dark) .text-teal-400 {
+  color: #0f766e;
+}
+.admin-theme:not(.admin-dark) .text-orange-400 {
+  color: #c2410c;
+}
+.admin-theme:not(.admin-dark) .text-red-400 {
+  color: #dc2626;
+}
+.admin-theme:not(.admin-dark) .text-amber-400 {
+  color: #b45309;
+}
+.admin-theme:not(.admin-dark) .text-red-200 {
+  color: #991b1b;
+}
+.admin-theme:not(.admin-dark) .text-emerald-200 {
+  color: #065f46;
+}
+.admin-theme:not(.admin-dark) .bg-red-950\/20,
+.admin-theme:not(.admin-dark) .bg-red-950\/80 {
+  background-color: #fef2f2;
+}
+.admin-theme:not(.admin-dark) .bg-emerald-950\/80 {
+  background-color: #ecfdf5;
+}
+
+/* Modal overlay backdrop tint */
+.admin-backdrop {
+  background-color: rgba(15, 23, 42, 0.45);
+}
+.admin-theme.admin-dark .admin-backdrop {
+  background-color: rgba(0, 0, 0, 0.72);
+}
+
+/* Keep public site button overrides from leaking into admin */
+html.light .admin-theme button,
+html.light .admin-theme .btn {
+  font-weight: inherit;
+  letter-spacing: inherit;
+}

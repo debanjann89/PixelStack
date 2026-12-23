@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import Link from 'next/link';
 import {
   Lock,
   LayoutDashboard,
@@ -11,229 +12,320 @@ import {
   DollarSign,
   Layers,
   LogOut,
-  Home,
+  ArrowLeft,
   Menu,
   X,
-  ChevronRight,
   Globe,
-  Film
+  Film,
+  Sun,
+  Moon,
+  ExternalLink
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import LinkComponent from 'next/link';
+import Logo from '@/components/Logo';
+
+const ADMIN_THEME_KEY = 'dab-admin-theme';
+
+const NAV_ITEMS = [
+  { name: 'Overview', href: '/admin', icon: LayoutDashboard },
+  { name: 'Leads', href: '/admin/leads', icon: Users },
+  { name: 'Clients', href: '/admin/clients', icon: Layers },
+  { name: 'Projects', href: '/admin/projects', icon: Briefcase },
+  { name: 'Invoices', href: '/admin/invoices', icon: DollarSign },
+  { name: 'Documents', href: '/admin/documents', icon: FileText },
+  { name: 'Portfolio', href: '/admin/portfolio', icon: Globe },
+  { name: 'Reels', href: '/admin/reels', icon: Film },
+];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     setMounted(true);
-    const authStatus = sessionStorage.getItem('dab_digitals_admin_auth');
-    if (authStatus === 'true') {
-      setIsAuthenticated(true);
+    try {
+      const authStatus = sessionStorage.getItem('dab_digitals_admin_auth');
+      if (authStatus === 'true') {
+        setIsAuthenticated(true);
+      }
+      const savedTheme = localStorage.getItem(ADMIN_THEME_KEY);
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        setTheme(savedTheme);
+      }
+    } catch {
+      // Ignore storage access errors
     }
   }, []);
+
+  const toggleTheme = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    try {
+      localStorage.setItem(ADMIN_THEME_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (password === 'pixeladmin') {
       setIsAuthenticated(true);
       setLoginError('');
-      sessionStorage.setItem('dab_digitals_admin_auth', 'true');
+      try {
+        sessionStorage.setItem('dab_digitals_admin_auth', 'true');
+      } catch {
+        // Ignore storage errors
+      }
     } else {
-      setLoginError('Invalid Administrator Password. Access Denied.');
+      setLoginError('Incorrect password. Please try again.');
     }
   };
 
   const handleLogout = () => {
     setIsAuthenticated(false);
-    sessionStorage.removeItem('dab_digitals_admin_auth');
+    try {
+      sessionStorage.removeItem('dab_digitals_admin_auth');
+    } catch {
+      // Ignore storage errors
+    }
     router.push('/');
   };
 
+  const themeClass = `admin-theme ${theme === 'dark' ? 'admin-dark' : ''}`;
+
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+      <div className="admin-theme min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-7 w-7 border-2 border-[var(--admin-border)] border-t-[var(--admin-accent)]" />
       </div>
     );
   }
 
-  // Authentication Guard UI
+  // Clean, calm Login Screen
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-6 relative">
-        {/* Background grids */}
-        <div className="absolute inset-0 grid-bg pointer-events-none z-0" />
-        <div className="absolute top-40 left-10 w-96 h-96 bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-40 right-10 w-96 h-96 bg-secondary/5 rounded-full blur-[100px] pointer-events-none" />
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="relative w-full max-w-md glass-panel p-8 rounded-2xl border border-white/10 z-10 text-center shadow-2xl bg-zinc-900/60 backdrop-blur-xl"
+      <div className={`${themeClass} min-h-screen flex items-center justify-center p-6 relative`}>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          className="absolute top-5 right-5 inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] text-xs font-medium cursor-pointer transition-colors"
         >
-          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-6 border border-primary/20">
-            <Lock className="h-5 w-5 text-primary-light" />
+          {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+          <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+        </button>
+
+        <div className="w-full max-w-sm bg-[var(--admin-surface)] border border-[var(--admin-border)] rounded-2xl p-8 shadow-sm">
+          <div className="flex items-center gap-2.5 mb-6">
+            <div className="w-9 h-9 rounded-lg bg-[var(--admin-accent)] flex items-center justify-center text-white shrink-0">
+              <Lock className="h-4 w-4" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-[var(--admin-text)] leading-tight">
+                D&B Digitals
+              </h1>
+              <p className="text-xs text-[var(--admin-text-muted)]">Admin Console</p>
+            </div>
           </div>
 
-          <h1 className="text-xl font-bold text-white mb-2">D.A.B Digitals Admin</h1>
-          <p className="text-zinc-400 text-xs mb-6 leading-relaxed">
-            Enter administrator credentials to manage leads, clients, invoices, and documents.
+          <p className="text-sm text-[var(--admin-text-secondary)] mb-5 leading-relaxed">
+            Sign in to manage leads, clients, invoices, and portfolio projects.
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-4 text-left">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">
-                Administrator Password
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-medium text-[var(--admin-text-secondary)] mb-1.5"
+              >
+                Password
               </label>
               <input
+                id="admin-password"
                 type="password"
                 required
+                autoFocus
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-lg bg-zinc-950/80 border border-white/5 text-white placeholder-zinc-700 text-sm focus:outline-none focus:border-primary/50 transition-all font-mono"
+                placeholder="Enter admin password"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-text)] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-[var(--admin-accent)] transition-colors"
               />
               {loginError && (
-                <p className="text-[11px] text-red-400 font-semibold mt-2 flex items-center gap-1.5 animate-pulse">
-                  <X className="h-3 w-3" /> {loginError}
+                <p className="text-xs text-red-600 dark:text-red-400 font-medium mt-2">
+                  {loginError}
                 </p>
               )}
             </div>
 
             <button
               type="submit"
-              className="w-full py-3 px-4 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold text-xs tracking-wider uppercase transition-all shadow-lg shadow-primary/20 active:scale-[0.98] cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm transition-colors cursor-pointer"
             >
-              Verify Credentials
+              Sign In
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-white/5">
-            <LinkComponent href="/" className="inline-flex items-center gap-2 text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
-              <Home className="h-3 w-3" /> Back to Home Page
-            </LinkComponent>
+          <div className="mt-6 pt-5 border-t border-[var(--admin-border)]">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--admin-text-muted)] hover:text-[var(--admin-text)] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to website
+            </Link>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
   }
 
-  const navItems = [
-    { name: 'Overview', href: '/admin', icon: LayoutDashboard },
-    { name: 'Leads & Inquiries', href: '/admin/leads', icon: Users },
-    { name: 'Client Profiles', href: '/admin/clients', icon: Layers },
-    { name: 'Project Tracking', href: '/admin/projects', icon: Briefcase },
-    { name: 'Invoices & Billing', href: '/admin/invoices', icon: DollarSign },
-    { name: 'Document Hub', href: '/admin/documents', icon: FileText },
-    { name: 'Portfolio Showcase', href: '/admin/portfolio', icon: Globe },
-    { name: 'Instagram Reels', href: '/admin/reels', icon: Film },
-  ];
-
   return (
-    <div className="min-h-screen bg-zinc-950 text-white flex flex-col md:flex-row relative">
-      {/* Background elements */}
-      <div className="absolute inset-0 grid-bg pointer-events-none z-0" />
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none z-0" />
-
+    <div className={`${themeClass} min-h-screen flex flex-col md:flex-row`}>
       {/* Mobile Header */}
-      <header className="md:hidden flex items-center justify-between p-4 bg-zinc-900/80 border-b border-white/5 z-40 backdrop-blur-md">
-        <LinkComponent href="/" className="flex items-center gap-2">
-          <span className="text-sm font-bold tracking-tight text-white">
-            D.A.B <span className="text-primary-light">Digitals</span> <span className="text-[10px] text-zinc-500 font-mono">ADMIN</span>
+      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-[var(--admin-surface)] border-b border-[var(--admin-border)]">
+        <Link href="/admin" className="flex items-center gap-2">
+          <Logo size={24} />
+          <span className="text-sm font-bold text-[var(--admin-text)]">D&B Digitals</span>
+          <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[var(--admin-surface-muted)] text-[var(--admin-text-muted)]">
+            Admin
           </span>
-        </LinkComponent>
-        <button
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-        >
-          {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            className="p-2 rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-muted)] cursor-pointer transition-colors"
+          >
+            {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label="Toggle navigation menu"
+            className="p-2 rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-muted)] cursor-pointer transition-colors"
+          >
+            {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </header>
 
-      {/* Sidebar Navigation */}
-      <aside className={`fixed inset-y-0 left-0 transform ${
-        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-      } md:relative md:translate-x-0 transition-transform duration-300 ease-in-out z-40 w-64 border-r border-white/5 bg-zinc-950/80 backdrop-blur-xl flex flex-col justify-between shrink-0 h-screen overflow-y-auto`}>
-
-        {/* Brand Logo Header */}
-        <div className="p-6 border-b border-white/5 flex flex-col gap-4">
-          <LinkComponent href="/" className="flex items-center gap-2">
-            <span className="text-lg font-bold tracking-tight text-white">
-              D.A.B <span className="text-primary-light">Digitals</span>
-            </span>
-            <span className="text-[9px] bg-primary/10 border border-primary/20 text-primary-light font-bold px-1.5 py-0.5 rounded tracking-widest font-mono">
-              STUDIO
-            </span>
-          </LinkComponent>
-          <div className="flex items-center gap-2 bg-zinc-900/60 rounded-lg p-2.5 border border-white/5">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[11px] text-zinc-400 font-semibold tracking-wide">Administrator Node</span>
+      {/* Clean Fixed Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-[var(--admin-surface)] border-r border-[var(--admin-border)] flex flex-col justify-between transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen md:translate-x-0 shrink-0 ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex flex-col flex-1 overflow-y-auto">
+          {/* Brand Header */}
+          <div className="px-5 py-5 border-b border-[var(--admin-border)] flex items-center justify-between">
+            <Link href="/admin" className="flex items-center gap-2.5">
+              <Logo size={28} />
+              <span className="text-[15px] font-bold tracking-tight text-[var(--admin-text)]">
+                D&B Digitals
+              </span>
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--admin-surface-muted)] text-[var(--admin-text-muted)]">
+                Admin
+              </span>
+            </Link>
           </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 px-3 py-4 space-y-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[var(--admin-accent-soft)] text-[var(--admin-accent-text)] font-semibold'
+                      : 'text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-muted)]'
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? 'text-[var(--admin-accent)]' : 'text-[var(--admin-text-muted)]'
+                    }`}
+                  />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Navigation Items */}
-        <nav className="flex-1 py-6 px-4 space-y-1.5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <LinkComponent
-                key={item.name}
-                href={item.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg text-xs font-bold transition-all ${
-                  isActive
-                    ? 'bg-primary text-white shadow-lg shadow-primary/15 border border-primary/20'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
-                }`}
-              >
-                <Icon className={`h-4.5 w-4.5 shrink-0 ${isActive ? 'text-white' : 'text-zinc-500'}`} />
-                {item.name}
-                {isActive && <ChevronRight className="ml-auto h-3 w-3 text-white" />}
-              </LinkComponent>
-            );
-          })}
-        </nav>
-
-        {/* Footer / Account Section */}
-        <div className="p-4 border-t border-white/5">
+        {/* Bottom Actions */}
+        <div className="p-3 border-t border-[var(--admin-border)] space-y-1">
           <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/5 text-zinc-400 hover:text-white transition-all text-xs font-semibold cursor-pointer"
+            type="button"
+            onClick={toggleTheme}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-muted)] transition-colors cursor-pointer"
           >
-            <LogOut className="h-4 w-4 shrink-0" />
-            Sign Out
+            <span className="flex items-center gap-3">
+              {theme === 'light' ? (
+                <Moon className="h-4 w-4 text-[var(--admin-text-muted)]" />
+              ) : (
+                <Sun className="h-4 w-4 text-[var(--admin-text-muted)]" />
+              )}
+              <span>{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
+            </span>
+            <span
+              className={`w-8 h-4.5 rounded-full relative transition-colors ${
+                theme === 'dark' ? 'bg-[var(--admin-accent)]' : 'bg-[var(--admin-border-strong)]'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform ${
+                  theme === 'dark' ? 'left-4' : 'left-0.5'
+                }`}
+              />
+            </span>
+          </button>
+
+          <Link
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-[var(--admin-text-secondary)] hover:text-[var(--admin-text)] hover:bg-[var(--admin-surface-muted)] transition-colors"
+          >
+            <span className="flex items-center gap-3">
+              <Globe className="h-4 w-4 text-[var(--admin-text-muted)]" />
+              <span>View Live Site</span>
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--admin-text-muted)]" />
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-[var(--admin-text-secondary)] hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+          >
+            <LogOut className="h-4 w-4 text-[var(--admin-text-muted)]" />
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
-      {/* Backdrop for mobile menu */}
+      {/* Mobile Sidebar Backdrop */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+          className="fixed inset-0 admin-backdrop z-30 md:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 p-6 md:p-8 h-screen overflow-y-auto z-10 relative">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.15 }}
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+      <main className="flex-1 min-w-0 px-4 py-6 sm:px-6 md:px-10 md:py-8">
+        <div className="max-w-7xl mx-auto">{children}</div>
       </main>
     </div>
   );
