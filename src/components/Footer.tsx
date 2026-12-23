@@ -210,10 +210,10 @@ export default function Footer() {
           {/* Right — Contact + Admin */}
           <div className="flex items-center gap-4">
             <a
-              href="mailto:sayanamin.apd2004@gmail.com"
+              href="mailto:dabdigitalsofficials@gmail.com"
               className="hidden lg:block text-zinc-500 hover:text-primary text-sm transition-colors"
             >
-              sayanamin.apd2004@gmail.com
+              dabdigitalsofficials@gmail.com
             </a>
             <Link
               href="/admin"

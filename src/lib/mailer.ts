@@ -170,7 +170,7 @@ export async function sendClientConfirmation(data: LeadEmailData) {
         <strong>Data Protection Notice (DPDP Act, 2023):</strong> Your personal data (name, email, phone, and project details) is collected solely to respond to your inquiry and provide you with a project proposal. Your data is stored securely and will be retained for up to 24 months. We do not share your data with any third parties.
       </p>
       <p>
-        You have the right to access, correct, or request deletion of your personal data at any time by emailing <a href="mailto:sayanamin.apd2004@gmail.com">sayanamin.apd2004@gmail.com</a> with the subject line "Data Deletion Request". View our full <a href="${SITE_URL}/privacy">Privacy Policy</a>.
+        You have the right to access, correct, or request deletion of your personal data at any time by emailing <a href="mailto:dabdigitalsofficials@gmail.com">dabdigitalsofficials@gmail.com</a> with the subject line "Data Deletion Request". View our full <a href="${SITE_URL}/privacy">Privacy Policy</a>.
       </p>
       <p style="margin-top:12px;color:#d4d4d8;">
         © ${new Date().getFullYear()} D&B Digitals. Siliguri, West Bengal, India.
